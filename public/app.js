@@ -489,7 +489,6 @@
     // Hiding/showing NSFW changes the number of pages. Start again from page 1
     // so the gallery never lands on a short leftover page (or an empty one).
     state.page = 1;
-    updateSourceLine();
     render();
   }
 
@@ -568,7 +567,6 @@
       const validIds = new Set(items.map((item) => item.id));
       state.selected = new Set([...state.selected].filter((id) => validIds.has(id)));
       els.skeleton.hidden = true;
-      updateSourceLine();
       render();
       if (preserveView) requestAnimationFrame(() => scrollWindowInstant(returnScroll));
       if (data.errors && data.errors.length) {
@@ -593,13 +591,13 @@
       els.sourceLine.textContent = '未找到 Wallpaper Engine 壁纸库';
       return;
     }
-    // Keep this line in sync with what the tabs can actually show: when NSFW is
-    // hidden the header used to say 261 while "全部" said 216, which looked like
-    // 45 wallpapers had failed to load.
+    // Keep this line in sync with what the tabs can actually show: NSFW
+    // visibility and the active search both change the tab counts.
+    const query = normalizedQuery();
     const bySource = new Map();
     let visible = 0;
     for (const item of state.items) {
-      if (!state.nsfw && item.nsfw) continue;
+      if (!matchesVisibility(item, query)) continue;
       visible++;
       bySource.set(item.sourceKey, (bySource.get(item.sourceKey) || 0) + 1);
     }
@@ -865,6 +863,7 @@
     stopInline();
     const all = visibleItems();
     const counts = countsForFilter();
+    updateSourceLine();
     const totalPages = Math.max(1, Math.ceil(all.length / state.pageSize));
     state.page = clamp(state.page, 1, totalPages);
     const start = (state.page - 1) * state.pageSize;
@@ -880,11 +879,15 @@
       } else if (state.items.length) {
         showEmpty('这个筛选下还没有壁纸', '换一个分类，或点击“全部”查看所有壁纸。', false);
       } else {
+        const manualRoot = Boolean((state.settings.activeRoot || '').trim());
         showEmpty(
           state.loadError ? '无法读取壁纸库' : '还没有发现壁纸',
-          state.loadError || '没有找到 Wallpaper Engine 的创意工坊目录或“我的项目”目录。确认安装后点击下方按钮重新扫描。',
+          state.loadError || (manualRoot
+            ? '当前手动选择的文件夹里没有发现可显示的壁纸。可以到设置里换一个文件夹，或点击下方按钮重新扫描。'
+            : '没有找到 Wallpaper Engine 的创意工坊目录或“我的项目”目录。确认安装后点击下方按钮重新扫描。'),
           true,
         );
+        els.emptyHint.textContent = manualRoot ? '可在设置中更换文件夹路径' : '可在设置中手动选择文件夹路径';
       }
       els.pagination.hidden = true;
       els.resultCount.textContent = state.items.length ? `0 / ${all.length}` : '0 个壁纸';
@@ -2912,6 +2915,20 @@
   // ---------------------------------------------------------------- events
   async function retryWallpaperScan() {
     try {
+      // A manually chosen root must be rescanned as-is; clearing it here would
+      // silently switch the user back to auto-detection (and another library).
+      let activeRoot = (state.settings.activeRoot || '').trim();
+      if (!activeRoot) {
+        const settings = await api('/api/settings');
+        activeRoot = (settings.activeRoot || '').trim();
+        state.settings.activeRoot = activeRoot;
+      }
+      if (activeRoot) {
+        updateSettingsCurrent();
+        await loadLibrary(true);
+        toast('已重新扫描当前手动选择的文件夹。', 'info');
+        return;
+      }
       await api('/api/settings/root', { method: 'POST', body: { path: '' } });
       state.settings.activeRoot = '';
       updateSettingsCurrent();
@@ -3749,7 +3766,7 @@
   }
 
   // ---------------------------------------------------------------- boot
-  function init() {
+  async function init() {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     els.sortSelect.value = state.sort;
     els.pageSizeSelect.value = String(state.pageSize);
@@ -3769,6 +3786,9 @@
     setupToolbarScroll();
     bindEvents();
     connectSession();
+    // Needed before the first render: the empty state and its rescan button
+    // must know whether a manual root is configured.
+    await loadSettings();
     applyGalleryBounds();
     loadLibrary(false);
   }

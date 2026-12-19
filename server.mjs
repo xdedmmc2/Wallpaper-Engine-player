@@ -19,6 +19,17 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const FOLDER_SCRIPT = path.join(__dirname, 'scripts', 'show-folder.ps1');
 const SETTINGS_FILE = path.join(__dirname, 'settings.json');
 const HOST = '127.0.0.1';
+const LOCAL_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+// The server only listens on loopback. Reject other Host headers so a DNS
+// rebinding page cannot read the library through the browser's same-origin rules.
+function isLocalHostHeader(value) {
+  if (!value) return false;
+  try {
+    return LOCAL_HOSTNAMES.has(new URL(`http://${value}`).hostname);
+  } catch {
+    return false;
+  }
+}
 const APP_ID = 'luma-wallpaper';
 const APP_VERSION = '7.1.3';
 const API_VERSION = 6;
@@ -607,7 +618,7 @@ async function scanMediaFile(file, source) {
   const meta = isVideo ? await readMp4Size(file.full) : await readImageSize(file.full);
   const title = cleanTitle(path.basename(file.name, ext)) || file.name;
   const id = crypto.createHash('sha1').update(path.resolve(file.full).toLowerCase()).digest('hex').slice(0, 18);
-  const birth = st.birthtimeMs > 1000 ? st.birthtimeMs : parentStat.birthtimeMs;
+  const birth = st.birthtimeMs > 1000 ? st.birthtimeMs : (st.ctimeMs > 1000 ? st.ctimeMs : parentStat.birthtimeMs);
   const item = {
     id,
     title,
@@ -1026,6 +1037,7 @@ function sourceDescriptor(item, onlyFile) {
     fileCount: item.fileCount,
     createdAt: item.createdAt,
     downloadedAt: item.downloadedAt,
+    modifiedAt: item.modifiedAt,
     previewUrl: item.previewOk ? `/api/preview/${item.id}` : '',
     mediaUrl: item.playable ? `/api/media/${item.id}` : '',
   };
@@ -1480,13 +1492,15 @@ async function handleApi(req, res, url) {
     return json(res, 200, publicLibrary(lib));
   }
   if (pathname.startsWith('/api/preview/')) {
-    const id = decodeURIComponent(pathname.slice('/api/preview/'.length));
+    let id;
+    try { id = decodeURIComponent(pathname.slice('/api/preview/'.length)); } catch { return fail(res, 400, '无效壁纸 ID'); }
     const entry = index.get(id);
     if (!entry || !entry.internal.previewPath) return fail(res, 404, '没有预览图');
     return streamFile(req, res, entry.internal.previewPath, 'private, max-age=3600');
   }
   if (pathname.startsWith('/api/media/')) {
-    const id = decodeURIComponent(pathname.slice('/api/media/'.length));
+    let id;
+    try { id = decodeURIComponent(pathname.slice('/api/media/'.length)); } catch { return fail(res, 400, '无效壁纸 ID'); }
     const entry = index.get(id);
     if (!entry || !entry.internal.mediaPath) return fail(res, 404, '没有可播放的媒体文件');
     return streamFile(req, res, entry.internal.mediaPath, 'private, max-age=3600');
@@ -1518,7 +1532,7 @@ async function handleApi(req, res, url) {
   if (origin) {
     try {
       const parsed = new URL(origin);
-      const localHost = ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(parsed.hostname);
+      const localHost = LOCAL_HOSTNAMES.has(parsed.hostname);
       if (parsed.protocol !== 'http:' || !localHost) return fail(res, 403, '拒绝跨站请求');
     } catch {
       return fail(res, 403, '拒绝无效来源');
@@ -1535,6 +1549,7 @@ async function handleApi(req, res, url) {
   } catch (err) {
     return fail(res, 400, err.message || '请求格式错误');
   }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(res, 400, '请求内容格式错误');
 
   if (pathname === '/api/session/bye') {
     return json(res, 200, { ok: true, released: releaseSession(body.id) });
@@ -1649,6 +1664,7 @@ async function handleApi(req, res, url) {
 
 const server = http.createServer(async (req, res) => {
   try {
+    if (!isLocalHostHeader(req.headers.host)) return fail(res, 403, '拒绝非本机 Host 请求');
     const url = new URL(req.url || '/', `http://${req.headers.host || HOST}`);
     const isApi = url.pathname.startsWith('/api/');
     const isSession = url.pathname === '/api/session';
