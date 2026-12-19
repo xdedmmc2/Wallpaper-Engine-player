@@ -486,6 +486,10 @@
       const visibleIds = new Set(state.items.filter((item) => !item.nsfw).map((item) => item.id));
       applySelection(new Set([...state.selected].filter((id) => visibleIds.has(id))));
     }
+    // Hiding/showing NSFW changes the number of pages. Start again from page 1
+    // so the gallery never lands on a short leftover page (or an empty one).
+    state.page = 1;
+    updateSourceLine();
     render();
   }
 
@@ -589,8 +593,18 @@
       els.sourceLine.textContent = '未找到 Wallpaper Engine 壁纸库';
       return;
     }
-    const parts = state.sources.filter((s) => s.count > 0).map((s) => `${s.label} ${s.count}`);
-    els.sourceLine.textContent = `${state.items.length} 个壁纸 · ${parts.join(' · ')}`;
+    // Keep this line in sync with what the tabs can actually show: when NSFW is
+    // hidden the header used to say 261 while "全部" said 216, which looked like
+    // 45 wallpapers had failed to load.
+    const bySource = new Map();
+    let visible = 0;
+    for (const item of state.items) {
+      if (!state.nsfw && item.nsfw) continue;
+      visible++;
+      bySource.set(item.sourceKey, (bySource.get(item.sourceKey) || 0) + 1);
+    }
+    const parts = state.sources.filter((s) => bySource.get(s.key) > 0).map((s) => `${s.label} ${bySource.get(s.key)}`);
+    els.sourceLine.textContent = parts.length ? `${visible} 个壁纸 · ${parts.join(' · ')}` : `${visible} 个壁纸`;
     els.sourceLine.title = state.sources.map((s) => `${s.label}: ${s.root}`).join('\n');
   }
 
@@ -603,16 +617,38 @@
     els.emptyRescan.hidden = !showRescan;
   }
 
+  function normalizedQuery() {
+    return state.query.trim().toLocaleLowerCase();
+  }
+
+  // Single predicate shared by the list, the tab badges and the empty state, so
+  // a badge can never advertise more cards than the category can actually page
+  // through after a search/NSFW change.
+  function matchesVisibility(item, query = normalizedQuery()) {
+    if (!state.nsfw && item.nsfw) return false;
+    if (query && !item.title.toLocaleLowerCase().includes(query)) return false;
+    return true;
+  }
+
+  function matchesType(item, filter) {
+    if (filter === 'all') return true;
+    if (filter === 'other') return item.type === 'other' || item.type === 'image';
+    return item.type === filter;
+  }
+
   function countsForFilter() {
-    const items = state.nsfw ? state.items : state.items.filter((item) => !item.nsfw);
+    const query = normalizedQuery();
     const c = { video: 0, scene: 0, web: 0, application: 0, other: 0, image: 0 };
-    for (const item of items) {
+    let all = 0;
+    for (const item of state.items) {
+      if (!matchesVisibility(item, query)) continue;
+      all++;
       if (item.type === 'image') c.image++;
       else if (Object.prototype.hasOwnProperty.call(c, item.type)) c[item.type]++;
       else c.other++;
     }
     return {
-      all: items.length,
+      all,
       video: c.video,
       scene: c.scene,
       web: c.web,
@@ -621,8 +657,7 @@
     };
   }
 
-  function updateFilterTabs() {
-    const counts = countsForFilter();
+  function updateFilterTabs(counts = countsForFilter()) {
     els.filterTabs.innerHTML = FILTERS.map(([key, label]) => `
       <button class="filter-tab ${state.filter === key ? 'active' : ''}" type="button" role="tab"
         aria-selected="${state.filter === key}" data-filter="${key}">
@@ -653,14 +688,8 @@
   }
 
   function visibleItems() {
-    const query = state.query.trim().toLocaleLowerCase();
-    const filtered = state.items.filter((item) => {
-      if (!state.nsfw && item.nsfw) return false;
-      if (query && !item.title.toLocaleLowerCase().includes(query)) return false;
-      if (state.filter === 'all') return true;
-      if (state.filter === 'other') return item.type === 'other' || item.type === 'image';
-      return item.type === state.filter;
-    });
+    const query = normalizedQuery();
+    const filtered = state.items.filter((item) => matchesVisibility(item, query) && matchesType(item, state.filter));
     return sortItems(filtered);
   }
 
@@ -835,12 +864,13 @@
     stopHover();
     stopInline();
     const all = visibleItems();
+    const counts = countsForFilter();
     const totalPages = Math.max(1, Math.ceil(all.length / state.pageSize));
     state.page = clamp(state.page, 1, totalPages);
     const start = (state.page - 1) * state.pageSize;
     const list = all.slice(start, start + state.pageSize);
     state.pageItems = list;
-    updateFilterTabs();
+    updateFilterTabs(counts);
     if (!all.length) {
       state.page = 1;
       state.pageItems = [];
@@ -857,7 +887,7 @@
         );
       }
       els.pagination.hidden = true;
-      els.resultCount.textContent = state.items.length ? `0 / ${state.items.length}` : '0 个壁纸';
+      els.resultCount.textContent = state.items.length ? `0 / ${all.length}` : '0 个壁纸';
       els.footerStats.textContent = '';
       updateSelectionUI();
       return;
@@ -902,16 +932,27 @@
       const item = state.itemMap.get(card.dataset.id);
       const img = $('.card-img', card);
       if (!item || !img) return;
+      const media = $('.card-media', card);
       const loaded = () => {
         img.classList.add('loaded');
+      };
+      const failed = () => {
+        // data-has-preview lives on .card-media (that is what the CSS checks to
+        // hide/show .card-fallback). Writing it on the <article> instead hid the
+        // fallback forever and left a blank media area after a preview error.
+        if (media) media.dataset.hasPreview = '0';
+        img.remove();
       };
       if (img.complete && img.naturalWidth) loaded();
       else {
         img.addEventListener('load', loaded, { once: true });
-        img.addEventListener('error', () => {
-          card.dataset.hasPreview = '0';
-          img.remove();
-        }, { once: true });
+        img.addEventListener('error', failed, { once: true });
+        // Defensive: a request may already have failed before the listeners
+        // were attached (e.g. a cached failed URL). Lazy images that have not
+        // started yet have complete=false or an empty currentSrc, so skip them.
+        setTimeout(() => {
+          if (img.isConnected && img.complete && !img.naturalWidth && img.currentSrc) failed();
+        }, 0);
       }
     });
   }

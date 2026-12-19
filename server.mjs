@@ -539,7 +539,13 @@ async function scanWallpaper(dir, source) {
     folderSize,
     sizeLabel: isVideo ? '视频大小' : '文件夹大小',
     createdAt: birth,
-    downloadedAt: folderStat.mtimeMs,
+    // "Download time" must reflect when the wallpaper joined the library.
+    // Directory mtime is NOT stable: Steam/Wallpaper Engine updates, hash
+    // checks and file renames bump it for old items. Using the creation time
+    // keeps newest-first sorting from burying untouched wallpapers. The real
+    // directory mtime is exposed separately as modifiedAt.
+    downloadedAt: birth,
+    modifiedAt: folderStat.mtimeMs,
     mediaFile: mediaFile ? mediaFile.name : '',
     mainFile: mainFile ? mainFile.name : '',
     mediaExt: mediaFile ? extOf(mediaFile.name) : ext,
@@ -601,6 +607,7 @@ async function scanMediaFile(file, source) {
   const meta = isVideo ? await readMp4Size(file.full) : await readImageSize(file.full);
   const title = cleanTitle(path.basename(file.name, ext)) || file.name;
   const id = crypto.createHash('sha1').update(path.resolve(file.full).toLowerCase()).digest('hex').slice(0, 18);
+  const birth = st.birthtimeMs > 1000 ? st.birthtimeMs : parentStat.birthtimeMs;
   const item = {
     id,
     title,
@@ -615,8 +622,9 @@ async function scanMediaFile(file, source) {
     mediaSize: st.size,
     folderSize: st.size,
     sizeLabel: isVideo ? '视频大小' : '文件大小',
-    createdAt: st.birthtimeMs > 1000 ? st.birthtimeMs : parentStat.birthtimeMs,
-    downloadedAt: st.mtimeMs,
+    createdAt: birth,
+    downloadedAt: birth,
+    modifiedAt: st.mtimeMs,
     mediaFile: file.name,
     mainFile: file.name,
     mediaExt: ext,
