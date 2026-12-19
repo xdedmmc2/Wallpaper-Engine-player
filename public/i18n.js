@@ -17,7 +17,7 @@
     '前往 GitHub 仓库': 'Open GitHub repository',
     '切换到白天': 'Switch to light mode',
     '切换到黑夜': 'Switch to dark mode',
-    '当前版本 7.1.2': 'Current version 7.1.2',
+    '当前版本 7.1.3': 'Current version 7.1.3',
     '打开后视频播放到结尾会循环': 'Loop videos when they reach the end',
     '循环播放': 'Loop',
     '重新扫描': 'Rescan',

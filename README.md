@@ -121,8 +121,8 @@
 
 打开 [Releases](https://github.com/xdedmmc2/Wallpaper-Engine-player/releases/latest)，二选一：
 
-- `Wallpaper-Engine-player-7.1.2-Setup-Bundled.exe`：内置 `node.exe`，不需要单独安装 Node.js。
-- `Wallpaper-Engine-player-7.1.2-Setup-Lite.exe`：不内置 Node.js，需要系统里已有 Node.js 18 或更高版本。
+- `Wallpaper-Engine-player-7.1.3-Setup-Bundled.exe`：内置 `node.exe`，不需要单独安装 Node.js。
+- `Wallpaper-Engine-player-7.1.3-Setup-Lite.exe`：不内置 Node.js，需要系统里已有 Node.js 18 或更高版本。
 
 运行安装程序后，可以选择安装位置。安装程序会在所选位置中自动创建名为 `Wallpaper Engine player` 的文件夹，并安装启动程序、卸载程序和运行所需的核心文件。
 
@@ -136,7 +136,7 @@
 
 ### 方式二：便携 ZIP
 
-如果不想安装，可以下载 `Wallpaper-Engine-player-7.1.2-Portable-Bundled.zip` 或 `Wallpaper-Engine-player-7.1.2-Portable-Lite.zip`，解压后直接双击其中的 `启动.bat`。`Bundled` 已内置 Node.js，`Lite` 需要系统已有 Node.js 18 或更高版本。便携版不会创建快捷方式或卸载项，设置保存在程序目录。
+如果不想安装，可以下载 `Wallpaper-Engine-player-7.1.3-Portable-Bundled.zip` 或 `Wallpaper-Engine-player-7.1.3-Portable-Lite.zip`，解压后直接双击其中的 `启动.bat`。`Bundled` 已内置 Node.js，`Lite` 需要系统已有 Node.js 18 或更高版本。便携版不会创建快捷方式或卸载项，设置保存在程序目录。
 
 ### 方式三：从源码运行
 

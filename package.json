@@ -1,6 +1,6 @@
 {
   "name": "wallpaper-player",
-  "version": "7.1.2",
+  "version": "7.1.3",
   "private": true,
   "description": "wallpaper播放器 · 本地 Wallpaper Engine 壁纸画廊与播放器",
   "type": "module",

@@ -120,8 +120,8 @@ Scanning goes only **one level deep** below a scan root: each direct child folde
 
 Open [Releases](https://github.com/xdedmmc2/Wallpaper-Engine-player/releases/latest) and pick one:
 
-- `Wallpaper-Engine-player-7.1.2-Setup-Bundled.exe`: includes `node.exe`; no separate Node.js installation is needed.
-- `Wallpaper-Engine-player-7.1.2-Setup-Lite.exe`: does not include Node.js; Node.js 18 or newer must already be installed.
+- `Wallpaper-Engine-player-7.1.3-Setup-Bundled.exe`: includes `node.exe`; no separate Node.js installation is needed.
+- `Wallpaper-Engine-player-7.1.3-Setup-Lite.exe`: does not include Node.js; Node.js 18 or newer must already be installed.
 
 Run the installer, choose an installation location, and the app will create a folder named `Wallpaper Engine player` inside that location. It installs the launcher, uninstaller, and all core runtime files.
 
@@ -135,7 +135,7 @@ The app serves `http://127.0.0.1:4319` by default. If it does not find your wall
 
 ### Option 2: Portable ZIP
 
-If you do not want to install, download `Wallpaper-Engine-player-7.1.2-Portable-Bundled.zip` or `Wallpaper-Engine-player-7.1.2-Portable-Lite.zip`, extract it, and run `启动.bat`. `Bundled` includes Node.js; `Lite` requires Node.js 18 or newer. The portable versions create no shortcuts or uninstall entry, and settings stay in the program folder.
+If you do not want to install, download `Wallpaper-Engine-player-7.1.3-Portable-Bundled.zip` or `Wallpaper-Engine-player-7.1.3-Portable-Lite.zip`, extract it, and run `启动.bat`. `Bundled` includes Node.js; `Lite` requires Node.js 18 or newer. The portable versions create no shortcuts or uninstall entry, and settings stay in the program folder.
 
 ### Option 3: Run from source
 

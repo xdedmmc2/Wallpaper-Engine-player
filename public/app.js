@@ -3026,7 +3026,7 @@
       closeSettingsBrowser();
       els.settingsPathInput.focus();
     });
-    els.aboutVersion.textContent = 'v7.1.2';
+    els.aboutVersion.textContent = 'v7.1.3';
     els.filterTabs.addEventListener('click', (event) => {
       const tab = event.target.closest('[data-filter]');
       if (!tab) return;
