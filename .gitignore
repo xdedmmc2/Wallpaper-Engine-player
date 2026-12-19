@@ -31,5 +31,8 @@ settings.json
 # Installer build workspace and generated payloads
 .tools/
 installer/payload/
+installer/vendor/
 installer/assets/wizard-*.bmp
 dist-installer/
+
+dist-release/

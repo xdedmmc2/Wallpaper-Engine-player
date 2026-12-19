@@ -133,7 +133,11 @@ If Windows shows "Windows protected your PC" on first launch, click **More info*
 
 The app serves `http://127.0.0.1:4319` by default. If it does not find your wallpaper library automatically, open **Settings** → **Browse…** in the top-right corner and pick your wallpaper folder; the choice takes effect immediately. When the last page closes, it explicitly notifies the server; about five seconds later the server exits. Multiple tabs are respected: only the last page triggers shutdown, and reloading a page does not.
 
-### Option 2: Run from source
+### Option 2: Portable ZIP
+
+If you do not want to install, download `Wallpaper-Engine-player-7.1.2-Portable-Bundled.zip` or `Wallpaper-Engine-player-7.1.2-Portable-Lite.zip`, extract it, and run `启动.bat`. `Bundled` includes Node.js; `Lite` requires Node.js 18 or newer. The portable versions create no shortcuts or uninstall entry, and settings stay in the program folder.
+
+### Option 3: Run from source
 
 ```bat
 git clone https://github.com/xdedmmc2/Wallpaper-Engine-player.git
@@ -154,7 +158,7 @@ node server.mjs --no-open
 - **4K video stutters after seeking or speed changes**: high-bitrate 4K playback is limited by browser decoding and keyframe seeking, not necessarily by disk or network speed. When a wait exceeds about 0.7 seconds, the page suggests PotPlayer, VLC, or another local player.
 - **Deleted a wallpaper but Steam still lists the subscription**: deletion only touches local files. Unsubscribe in the Workshop, or Wallpaper Engine may download it again on the next sync.
 - **The original folder is still there after a move**: check whether **Delete original file/folder** is ticked. When it is off, the app copies and keeps the original by design.
-- **The command window remains after closing the page**: the installed app starts from a shortcut and does not show a command window. With the source version, double-clicking `启动.bat` closes its window about five seconds after the last page; if you run the source script inside an existing PowerShell/CMD window, that parent terminal is not closed.
+- **The command window remains after closing the page**: the installed app starts from a shortcut and does not show a command window. With the portable or source version, double-clicking `启动.bat` closes its window about five seconds after the last page; if you run the source script inside an existing PowerShell/CMD window, that parent terminal is not closed.
 - **Port already in use**: the app starts at `4319` and tries up to 20 ports. If an instance is already running, launching again just opens the existing page.
 
 ## Feedback
